@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#24123d">
+<title>Demi's Birthday Gift Challenge</title>
+<style>
+:root{
+  --bg1:#1b102f;
+  --bg2:#51276f;
+  --gold:#ffd56a;
+  --cream:#fff9f4;
+  --ink:#342044;
+  --green:#15966f;
+  --pink:#ff78ad;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:Arial,Helvetica,sans-serif}
+body{
+  min-height:100vh;
+  color:#fff;
+  background:
+    radial-gradient(circle at 12% 12%,rgba(255,255,255,.14),transparent 24%),
+    radial-gradient(circle at 88% 88%,rgba(255,255,255,.10),transparent 25%),
+    linear-gradient(145deg,var(--bg1),var(--bg2));
+  overscroll-behavior:none;
+}
+.screen{
+  display:none;
+  min-height:100vh;
+  align-items:center;
+  justify-content:center;
+  padding:18px;
+}
+.screen.active{display:flex}
+.welcome-card,.game-panel{
+  width:min(980px,100%);
+  background:rgba(255,255,255,.10);
+  border:1px solid rgba(255,255,255,.18);
+  border-radius:28px;
+  box-shadow:0 20px 55px rgba(0,0,0,.30);
+  backdrop-filter:blur(8px);
+}
+.welcome-card{
+  max-width:620px;
+  text-align:center;
+  padding:34px 24px;
+}
+.welcome-card h1{
+  margin:0 0 10px;
+  font-size:clamp(31px,7vw,55px);
+  line-height:1.06;
+}
+.subtitle{
+  margin-bottom:24px;
+  color:#f8eaff;
+  font-size:clamp(17px,3vw,21px);
+}
+.rules{
+  width:min(440px,100%);
+  margin:0 auto 26px;
+  padding:18px 20px;
+  border-radius:18px;
+  background:rgba(255,255,255,.10);
+  text-align:left;
+  line-height:1.6;
+  font-size:16px;
+}
+.rules strong{color:var(--gold)}
+button{
+  appearance:none;
+  border:0;
+  border-radius:999px;
+  padding:14px 24px;
+  font-size:18px;
+  font-weight:900;
+  cursor:pointer;
+  background:linear-gradient(135deg,var(--gold),#ffb44a);
+  color:#3a2444;
+  box-shadow:0 10px 24px rgba(0,0,0,.22);
+}
+.game-panel{padding:18px}
+.header{text-align:center}
+.header h2{
+  margin:2px 0 6px;
+  font-size:clamp(26px,5vw,42px);
+}
+.header p{margin:0;color:#f5e9ff}
+.status{
+  display:flex;
+  justify-content:center;
+  gap:9px;
+  flex-wrap:wrap;
+  margin:15px 0 18px;
+}
+.pill{
+  padding:9px 13px;
+  border-radius:999px;
+  background:rgba(255,255,255,.12);
+  border:1px solid rgba(255,255,255,.18);
+  font-weight:850;
+  font-size:14px;
+}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:12px;
+}
+@media(max-width:760px){
+  .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+}
+@media(max-width:430px){
+  .screen{padding:10px}
+  .game-panel{padding:12px}
+  .grid{gap:7px}
+  .pill{font-size:12px;padding:8px 10px}
+}
+.card{
+  position:relative;
+  aspect-ratio:1/1;
+  overflow:hidden;
+  border-radius:18px;
+  border:2px solid rgba(255,255,255,.72);
+  background:linear-gradient(180deg,#fff,#ffeaf2);
+  box-shadow:0 9px 22px rgba(0,0,0,.26);
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
+.card.selected{
+  outline:4px solid var(--gold);
+  outline-offset:2px;
+}
+.card.unavailable{opacity:.46}
+.prize{
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:7px;
+  text-align:center;
+  color:var(--ink);
+  font-weight:900;
+}
+.prize .money{
+  display:block;
+  color:var(--green);
+  font-size:clamp(22px,4vw,39px);
+}
+.prize .empty{
+  display:block;
+  color:#776589;
+  font-size:clamp(18px,3vw,29px);
+}
+.prize small{
+  display:block;
+  margin-top:4px;
+  color:#6e5b7c;
+  font-size:10px;
+}
+.layer{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  touch-action:none;
+  transition:opacity .28s ease;
+  cursor:crosshair;
+}
+.layer.two{z-index:2}
+.layer.one{z-index:3}
+.help{
+  margin-top:14px;
+  text-align:center;
+  color:#f1e5fb;
+  font-size:13px;
+}
+.toast{
+  position:fixed;
+  left:50%;
+  bottom:max(24px,env(safe-area-inset-bottom));
+  transform:translateX(-50%) translateY(24px);
+  opacity:0;
+  pointer-events:none;
+  z-index:60;
+  background:#fff;
+  color:#432957;
+  padding:11px 16px;
+  border-radius:999px;
+  box-shadow:0 12px 30px rgba(0,0,0,.30);
+  font-weight:800;
+  transition:.22s ease;
+  white-space:nowrap;
+}
+.toast.show{
+  opacity:1;
+  transform:translateX(-50%) translateY(0);
+}
+.overlay{
+  position:fixed;
+  inset:0;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  z-index:50;
+  background:rgba(19,8,34,.75);
+  backdrop-filter:blur(6px);
+}
+.overlay.show{display:flex}
+.modal{
+  position:relative;
+  overflow:hidden;
+  width:min(560px,100%);
+  padding:30px 22px;
+  text-align:center;
+  color:var(--ink);
+  background:linear-gradient(180deg,#fffdf8,#ffe9f3);
+  border-radius:28px;
+  box-shadow:0 22px 58px rgba(0,0,0,.36);
+}
+.modal h3{
+  margin:0 0 7px;
+  font-size:clamp(30px,6vw,48px);
+}
+.big{
+  margin:8px 0;
+  color:var(--green);
+  font-size:clamp(58px,13vw,94px);
+  font-weight:950;
+}
+.modal p{
+  margin:9px 0;
+  font-size:18px;
+  line-height:1.45;
+}
+.emoji{
+  position:absolute;
+  bottom:-45px;
+  pointer-events:none;
+  animation:rise 3.2s linear forwards;
+}
+@keyframes rise{
+  0%{transform:translateY(0) rotate(0);opacity:0}
+  10%{opacity:1}
+  100%{transform:translateY(-120vh) rotate(35deg);opacity:0}
+}
+</style>
+</head>
+<body>
+
+<section id="welcome" class="screen active">
+  <div class="welcome-card">
+    <h1>🎁 Welcome to Demi's Birthday Gift Challenge</h1>
+    <div class="subtitle">Three chances. One prize. Choose wisely.</div>
+    <div class="rules">
+      <div>• Choose any <strong>3 boxes</strong>.</div>
+      <div>• Each box has <strong>2 scratch layers</strong>.</div>
+      <div>• Scratch both layers to reveal what is underneath.</div>
+      <div>• You can keep <strong>one prize only</strong>.</div>
+    </div>
+    <button id="start">Start the game 🎉</button>
+  </div>
+</section>
+
+<section id="game" class="screen">
+  <div class="game-panel">
+    <div class="header">
+      <h2>Choose your 3 boxes</h2>
+      <p>Scratch firmly with your finger — there are two layers.</p>
+    </div>
+
+    <div class="status">
+      <div class="pill">Choices left: <span id="choicesLeft">3</span></div>
+      <div class="pill">Fully revealed: <span id="revealed">0</span>/3</div>
+      <div class="pill">One prize only</div>
+    </div>
+
+    <div id="grid" class="grid"></div>
+    <div class="help">A box counts as chosen when you begin scratching it.</div>
+  </div>
+</section>
+
+<div id="toast" class="toast">Keep scratching — one more layer ✨</div>
+
+<div id="overlay" class="overlay">
+  <div class="modal">
+    <div id="emojiLayer"></div>
+    <h3>🎉 Congratulations! 🎉</h3>
+    <div class="big">$500</div>
+    <p><strong>Happy Birthday Demi!</strong></p>
+    <p>You found the big birthday prize.</p>
+    <p>You can choose one prize — and this one is clearly the winner 😄</p>
+    <button id="close">Love it ✨</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const welcome = document.getElementById("welcome");
+  const game = document.getElementById("game");
+  const startButton = document.getElementById("start");
+  const grid = document.getElementById("grid");
+  const choicesLeftEl = document.getElementById("choicesLeft");
+  const revealedEl = document.getElementById("revealed");
+  const toast = document.getElementById("toast");
+  const overlay = document.getElementById("overlay");
+  const closeButton = document.getElementById("close");
+  const emojiLayer = document.getElementById("emojiLayer");
+
+  const orderedResults = [
+    { type: "money", value: "$5" },
+    { type: "empty", value: "EMPTY" },
+    { type: "money", value: "$500" }
+  ];
+
+  let selectedCount = 0;
+  let completedCount = 0;
+  let started = false;
+  const cards = [];
+
+  function showToast(message){
+    toast.textContent = message;
+    toast.classList.add("show");
+    clearTimeout(showToast.timer);
+    showToast.timer = setTimeout(() => toast.classList.remove("show"), 1300);
+  }
+
+  function paintScratchSurface(canvas, theme, title, subtitle){
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.round(rect.width));
+    const h = Math.max(1, Math.round(rect.height));
+
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.clearRect(0, 0, w, h);
+
+    const gradient = ctx.createLinearGradient(0, 0, w, h);
+    if(theme === "silver"){
+      gradient.addColorStop(0, "#989898");
+      gradient.addColorStop(.23, "#eeeeee");
+      gradient.addColorStop(.49, "#b2b2b2");
+      gradient.addColorStop(.72, "#f5f5f5");
+      gradient.addColorStop(1, "#898989");
+    }else{
+      gradient.addColorStop(0, "#6b2f83");
+      gradient.addColorStop(.28, "#f285b9");
+      gradient.addColorStop(.55, "#8a3ba0");
+      gradient.addColorStop(.78, "#ff9fc7");
+      gradient.addColorStop(1, "#5a276e");
+    }
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.fillStyle = theme === "silver"
+      ? "rgba(255,255,255,.25)"
+      : "rgba(255,215,106,.20)";
+    for(let x = -h; x < w + h; x += 14){
+      ctx.save();
+      ctx.translate(x, 0);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillRect(0, 0, 3, h * 2.2);
+      ctx.restore();
+    }
+
+    for(let i = 0; i < 45; i++){
+      ctx.beginPath();
+      ctx.fillStyle = theme === "silver"
+        ? "rgba(255,255,255,.48)"
+        : "rgba(255,230,170,.42)";
+      ctx.arc(Math.random() * w, Math.random() * h, .7 + Math.random() * 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = theme === "silver" ? "#44304f" : "#fff8de";
+    ctx.font = `900 ${Math.max(16, Math.min(31, w * .25))}px Arial`;
+    ctx.fillText(title, w / 2, h / 2 - 7);
+    ctx.font = `800 ${Math.max(9, Math.min(12, w * .10))}px Arial`;
+    ctx.fillText(subtitle, w / 2, h / 2 + 17);
+
+    return { ctx, width:w, height:h, dpr };
+  }
+
+  class CoverageGrid{
+    constructor(width, height, cols=28, rows=28){
+      this.width = width;
+      this.height = height;
+      this.cols = cols;
+      this.rows = rows;
+      this.cells = new Uint8Array(cols * rows);
+      this.marked = 0;
+    }
+    markPoint(x, y, radius){
+      const minCol = Math.max(0, Math.floor((x - radius) / this.width * this.cols));
+      const maxCol = Math.min(this.cols - 1, Math.floor((x + radius) / this.width * this.cols));
+      const minRow = Math.max(0, Math.floor((y - radius) / this.height * this.rows));
+      const maxRow = Math.min(this.rows - 1, Math.floor((y + radius) / this.height * this.rows));
+
+      for(let row=minRow; row<=maxRow; row++){
+        for(let col=minCol; col<=maxCol; col++){
+          const cx = (col + .5) * this.width / this.cols;
+          const cy = (row + .5) * this.height / this.rows;
+          const dx = cx - x;
+          const dy = cy - y;
+          if(dx*dx + dy*dy <= radius*radius){
+            const index = row * this.cols + col;
+            if(this.cells[index] === 0){
+              this.cells[index] = 1;
+              this.marked++;
+            }
+          }
+        }
+      }
+    }
+    markSegment(a, b, radius){
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const distance = Math.hypot(dx, dy);
+      const steps = Math.max(1, Math.ceil(distance / 5));
+      for(let i=0; i<=steps; i++){
+        const t = i / steps;
+        this.markPoint(a.x + dx*t, a.y + dy*t, radius);
+      }
+    }
+    ratio(){
+      return this.marked / this.cells.length;
+    }
+  }
+
+  function createLayerController(card, canvas, layerNumber, onComplete){
+    let surface = null;
+    let coverage = null;
+    let drawing = false;
+    let lastPoint = null;
+    let active = layerNumber === 1;
+    let completed = false;
+    let selectedCard = false;
+    const brushRadius = 13;
+    const completionThreshold = .74;
+
+    function initialise(){
+      const boxNumber = Number(card.dataset.number);
+      if(layerNumber === 1){
+        surface = paintScratchSurface(canvas, "silver", String(boxNumber), "SCRATCH LAYER 1");
+      }else{
+        surface = paintScratchSurface(canvas, "pink", "KEEP GOING", "SCRATCH LAYER 2");
+      }
+      coverage = new CoverageGrid(surface.width, surface.height);
+    }
+
+    function setActive(value){
+      active = value;
+      canvas.style.pointerEvents = value ? "auto" : "none";
+    }
+
+    function pointFromEvent(event){
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: event.clientX - rect.left,
+        y: event.clientY - rect.top
+      };
+    }
+
+    function eraseBetween(from, to){
+      const ctx = surface.ctx;
+      ctx.save();
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = brushRadius * 2;
+
+      ctx.beginPath();
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(to.x, to.y);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(to.x, to.y, brushRadius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      coverage.markSegment(from, to, brushRadius);
+    }
+
+    function begin(event){
+      if(!active || completed) return;
+      event.preventDefault();
+
+      if(layerNumber === 1 && !selectedCard){
+        if(!card.__selected){
+          if(selectedCount >= 3){
+            showToast("You already chose 3 boxes");
+            return;
+          }
+          card.__selected = true;
+          selectedCard = true;
+          card.classList.add("selected");
+          card.__result = orderedResults[selectedCount];
+          selectedCount++;
+          choicesLeftEl.textContent = String(3 - selectedCount);
+          card.__setPrize(card.__result);
+
+          if(selectedCount === 3){
+            cards.forEach(other => {
+              if(!other.card.__selected) other.card.classList.add("unavailable");
+            });
+          }
+        }else{
+          selectedCard = true;
+        }
+      }
+
+      drawing = true;
+      lastPoint = pointFromEvent(event);
+      canvas.setPointerCapture(event.pointerId);
+      eraseBetween(lastPoint, lastPoint);
+    }
+
+    function move(event){
+      if(!drawing || !active || completed) return;
+      event.preventDefault();
+
+      const events = typeof event.getCoalescedEvents === "function"
+        ? event.getCoalescedEvents()
+        : [event];
+
+      for(const item of events){
+        const next = pointFromEvent(item);
+        eraseBetween(lastPoint || next, next);
+        lastPoint = next;
+      }
+
+      if(coverage.ratio() >= completionThreshold){
+        finishLayer();
+      }
+    }
+
+    function end(event){
+      drawing = false;
+      lastPoint = null;
+      if(event && canvas.hasPointerCapture && canvas.hasPointerCapture(event.pointerId)){
+        canvas.releasePointerCapture(event.pointerId);
+      }
+    }
+
+    function finishLayer(){
+      if(completed) return;
+      completed = true;
+      drawing = false;
+      canvas.style.opacity = "0";
+      canvas.style.pointerEvents = "none";
+      setTimeout(() => { canvas.style.display = "none"; }, 290);
+      onComplete();
+    }
+
+    canvas.addEventListener("pointerdown", begin, {passive:false});
+    canvas.addEventListener("pointermove", move, {passive:false});
+    canvas.addEventListener("pointerup", end);
+    canvas.addEventListener("pointercancel", end);
+    canvas.addEventListener("lostpointercapture", end);
+
+    return {
+      initialise,
+      setActive,
+      forceComplete: finishLayer,
+      isCompleted: () => completed
+    };
+  }
+
+  function createCard(number){
+    const card = document.createElement("div");
+    card.className = "card";
+    card.dataset.number = String(number);
+    card.__selected = false;
+    card.__result = null;
+
+    const prize = document.createElement("div");
+    prize.className = "prize";
+    prize.innerHTML = `<div><span class="money">?</span><small>Scratch both layers</small></div>`;
+
+    const layer2 = document.createElement("canvas");
+    layer2.className = "layer two";
+    layer2.style.pointerEvents = "none";
+
+    const layer1 = document.createElement("canvas");
+    layer1.className = "layer one";
+
+    card.append(prize, layer2, layer1);
+    grid.appendChild(card);
+
+    card.__setPrize = result => {
+      if(result.type === "empty"){
+        prize.innerHTML = `<div><span class="empty">EMPTY</span><small>Nothing in this one</small></div>`;
+      }else{
+        prize.innerHTML = `<div><span class="money">${result.value}</span><small>Birthday prize</small></div>`;
+      }
+    };
+
+    let second = null;
+
+    const first = createLayerController(card, layer1, 1, () => {
+      second.setActive(true);
+      showToast("Keep scratching — one more layer ✨");
+    });
+
+    second = createLayerController(card, layer2, 2, () => {
+      completedCount++;
+      revealedEl.textContent = String(completedCount);
+      if(completedCount === 3){
+        setTimeout(showCelebration, 500);
+      }
+    });
+
+    return {
+      card,
+      initialise(){
+        first.initialise();
+        second.initialise();
+        first.setActive(true);
+        second.setActive(false);
+      },
+      forceComplete(){
+        if(!card.__selected){
+          card.__selected = true;
+          card.__result = orderedResults[selectedCount];
+          card.__setPrize(card.__result);
+          selectedCount++;
+        }
+        first.forceComplete();
+        second.forceComplete();
+      }
+    };
+  }
+
+  for(let i=1; i<=20; i++){
+    cards.push(createCard(i));
+  }
+
+  startButton.addEventListener("click", () => {
+    welcome.classList.remove("active");
+    game.classList.add("active");
+    started = true;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => cards.forEach(item => item.initialise()));
+    });
+  });
+
+  closeButton.addEventListener("click", () => overlay.classList.remove("show"));
+
+  function showCelebration(){
+    overlay.classList.add("show");
+    emojiLayer.innerHTML = "";
+    const symbols = ["🎉","🥳","🎂","✨","💖","🎊","💸"];
+    for(let i=0; i<36; i++){
+      const item = document.createElement("div");
+      item.className = "emoji";
+      item.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+      item.style.left = `${Math.random() * 100}%`;
+      item.style.fontSize = `${22 + Math.random() * 25}px`;
+      item.style.animationDelay = `${Math.random() * 1.1}s`;
+      emojiLayer.appendChild(item);
+    }
+  }
+
+  // Automated browser test helper. It only runs when ?selftest=1 is added.
+  if(new URLSearchParams(location.search).get("selftest") === "1"){
+    startButton.click();
+    setTimeout(() => {
+      cards[0].forceComplete();
+      cards[1].forceComplete();
+      cards[2].forceComplete();
+      document.body.dataset.selftest =
+        selectedCount === 3 && completedCount === 3 ? "passed" : "failed";
+    }, 300);
+  }
+})();
+</script>
+</body>
+</html>
